@@ -1,200 +1,185 @@
-# AutoLux – Concesionario Premium
+# AutoLux — Concesionario premium
 
-Aplicación móvil desarrollada en Kotlin y Jetpack Compose para un concesionario de vehículos de lujo. AutoLux permite explorar un catálogo de vehículos, guardar favoritos, agendar pruebas de manejo y administrar solicitudes locales y remotas.
+Aplicación Android para explorar un catálogo de vehículos, guardar favoritos, simular financiación y gestionar pruebas de manejo. Está desarrollada en Kotlin y Jetpack Compose, con Room para datos locales y Retrofit para servicios REST.
 
-## Objetivo del proyecto
+## Funcionalidades
 
-Desarrollar una aplicación móvil que mejore la experiencia de los clientes de un concesionario premium, facilitando la consulta de vehículos y la gestión de solicitudes de prueba de manejo mediante una interfaz intuitiva y almacenamiento local persistente.
+### Catálogo y vehículos
 
-## Tecnologías utilizadas
+- Catálogo de 10 vehículos con marca, modelo, año, categoría, descripción y precio en COP.
+- Tarjetas reutilizables con acciones para favoritos, financiación y solicitud de prueba de manejo.
+- Cada vehículo tiene 12 fotogramas para consultar diferentes ángulos. Se puede cambiar la vista con las flechas o deslizando horizontalmente.
+- Los fotogramas iniciales se reparten entre las vistas 00, 01, 02, 10 y 11.
+- El botón de movimiento está desactivado inicialmente. Al activarlo, el giroscopio y/o acelerómetro del dispositivo hacen rotar la secuencia. Si no se usan los sensores, la rotación manual continúa disponible.
 
-- Kotlin.
-- Android Studio.
-- Jetpack Compose.
-- Material 3.
-- Navigation Compose.
-- Room Database.
-- Retrofit y Gson para la API REST.
-- ViewModel.
-- Kotlin Flow / StateFlow.
+### Favoritos
 
-## Pantallas principales
+- Se guardan localmente con Room.
+- Cada cuenta tiene su propia lista.
+- La pantalla usa las mismas imágenes y secuencias de rotación del catálogo.
 
-- **Inicio:** presenta el concesionario, vehículos destacados y categorías.
-- **Catálogo:** permite explorar los vehículos disponibles y consultar sus características.
-- **Favoritos:** muestra los vehículos guardados por el usuario.
-- **Perfil:** permite consultar la próxima prueba de manejo, acceder a las solicitudes y visualizar los vehículos favoritos.
-- **Prueba de manejo:** permite registrar una solicitud seleccionando vehículo, fecha y horario.
-- **Mis solicitudes:** permite consultar, editar y eliminar solicitudes registradas.
-- **Financiación:** permite realizar una simulación de financiación para los vehículos.
+### Simulador e historial de financiación
 
-## Funcionalidades implementadas
+- Permite definir la cuota inicial y escoger plazos de 12, 24, 36, 48, 60, 72 o 84 meses.
+- Calcula la cuota mensual estimada con una tasa fija de 1,5 % mensual y muestra monto financiado, intereses estimados y total pagado.
+- Valida que la cuota inicial esté entre cero y el precio del vehículo.
+- Al calcular, guarda la simulación en Room, asociada al usuario activo. El historial aparece en Perfil y permite eliminar registros.
+- La estimación es ilustrativa y no incluye seguros, comisiones u otros cargos.
 
-### 1. Registro de solicitudes de prueba de manejo
+### Inicio de sesión de demostración
 
-El usuario puede seleccionar un vehículo y registrar una solicitud proporcionando sus datos personales y de contacto, además de una fecha y un horario. Las solicitudes se crean en MockAPI y se administran desde el servidor.
+La aplicación tiene dos cuentas locales de prueba:
 
-**Pasos para probar:**
-1. Ingresar al catálogo.
-2. Seleccionar un vehículo.
-3. Acceder a la opción de agendar prueba de manejo.
-4. Completar los datos solicitados.
-5. Seleccionar una fecha y un horario disponible.
-6. Registrar la solicitud.
+| Usuario | Contraseña |
+|---|---|
+| `Usuario1` | `Usuario1` |
+| `Usuario2` | `Usuario2` |
 
-### 2. Consulta de solicitudes
+La sesión se conserva al cerrar y abrir la app. Favoritos, financiación y reservas remotas se consultan según el usuario activo. Son credenciales de demostración locales; no representan autenticación de producción ni contraseñas seguras.
 
-Las solicitudes del usuario activo se consultan desde MockAPI y aparecen en "Mis solicitudes". Room ya no almacena pruebas de manejo.
+### Pruebas de manejo y API REST
 
-**Pasos para probar:**
-1. Ingresar a Perfil.
-2. Seleccionar "Mis solicitudes de prueba de manejo".
-3. Consultar las solicitudes registradas y sus respectivos datos.
+Las reservas se administran en MockAPI con Retrofit. Operaciones disponibles:
 
-### 3. Edición de solicitudes
+| Operación | Método | Endpoint |
+|---|---|---|
+| Consultar reservas y disponibilidad | GET | `/testDrives` |
+| Crear reserva | POST | `/testDrives` |
+| Editar reserva u opinión | PUT | `/testDrives/{id}` |
+| Eliminar reserva | DELETE | `/testDrives/{id}` |
 
-Las solicitudes de MockAPI permiten actualizar los datos del cliente, fecha y horario mediante PUT.
+Base URL configurada en `AutoLuxApi.kt`:
 
-**Pasos para probar:**
-1. Ingresar a Perfil.
-2. Abrir "Mis solicitudes de prueba de manejo".
-3. Seleccionar la opción de editar una solicitud.
-4. Modificar los datos necesarios.
-5. Guardar los cambios.
+`https://6b0f5eb6c997849d0c50aac5.mockapi.io/api/v1/`
 
-### 4. Eliminación de solicitudes
+El esquema de `testDrives` en MockAPI debe contener estos campos (no dupliques `createdAt`; el identificador `id` lo genera MockAPI):
 
-La aplicación permite eliminar solicitudes remotas de MockAPI.
+| Campo | Tipo en MockAPI | Uso |
+|---|---|---|
+| `id` | Object ID | Identificador remoto |
+| `vehicleId` | Number | Vehículo reservado |
+| `userId` | String | Usuario dueño de la reserva (`cliente_1` o `cliente_2`) |
+| `customerName` | String | Nombre del cliente |
+| `customerPhone` | String | Teléfono |
+| `customerEmail` | String | Correo |
+| `appointmentDate` | String | Fecha `dd/MM/yyyy` |
+| `appointmentTime` | String | Hora `HH:mm` |
+| `createdAt` | Number | Fecha de creación en milisegundos |
+| `weatherCode` | Number | Código meteorológico (opcional) |
+| `weatherTemperatureCelsius` | Number | Temperatura en °C (opcional) |
+| `weatherPrecipitationProbability` | Number | Probabilidad de lluvia (opcional) |
+| `weatherWindSpeedKmh` | Number | Viento en km/h (opcional) |
+| `weatherForecastTime` | String | Hora de cita asociada al pronóstico (opcional) |
+| `weatherFetchedAt` | Number | Momento de consulta del pronóstico (opcional) |
+| `testDriveId` | String | Identificador de la reserva asociado a la opinión (opcional) |
+| `rating` | Number | Calificación de 1 a 5 (opcional) |
+| `comment` | String | Comentario de hasta 300 caracteres (opcional) |
+| `wantsContact` | Boolean | Indica si el cliente pide contacto (opcional) |
 
-**Pasos para probar:**
-1. Ingresar a "Mis solicitudes de prueba de manejo".
-2. Seleccionar la opción de cancelar una solicitud.
-3. Confirmar la eliminación.
+En Perfil → **Mis solicitudes**, el usuario puede actualizar la lista, editar o cancelar sus reservas. La app filtra las reservas por usuario activo y bloquea horarios que ya ocupó cualquier usuario. Los errores de red y del servidor se muestran en la interfaz.
 
-### 5. Gestión de disponibilidad de horarios
+Las reservas no se guardan en Room. La foto de identidad tampoco se sube a MockAPI: se conserva en el almacenamiento privado del dispositivo y se vincula localmente al identificador remoto de la reserva.
 
-La aplicación consulta las reservas de MockAPI para identificar espacios ocupados. Cuando un horario se encuentra reservado, deja de aparecer entre las opciones disponibles. Las pruebas de manejo se crean, consultan, editan y eliminan únicamente en el servidor.
+### Disponibilidad y validaciones de reservas
 
-También se validan los días y horarios de atención, así como los domingos y festivos colombianos.
+- Lunes a viernes: de 8:00 a 12:00 y de 14:00 a 17:00, en intervalos de 30 minutos.
+- Sábados: de 8:00 a 12:00, en intervalos de 30 minutos.
+- No se permiten domingos ni festivos colombianos.
+- Para reservas del mismo día se exige un margen mínimo de 30 minutos desde la hora actual del dispositivo. Por ejemplo, a las 11:15 ya no se ofrece 11:30.
+- El correo debe terminar en `@gmail.com` o `@hotmail.com`; se validan campos obligatorios y teléfono de 10 dígitos.
+- El formulario de edición aplica validaciones y comprueba disponibilidad antes de guardar.
 
-**Pasos para probar:**
-1. Registrar una prueba de manejo para una fecha y horario determinados.
-2. Iniciar otra solicitud para esa misma fecha.
-3. Consultar las opciones de horario.
-4. Verificar que el horario previamente reservado ya no esté disponible.
+### Clima de la sede — Open-Meteo
 
-## Almacenamiento local con Room
+La app consulta con GET la API independiente Open-Meteo para mostrar el pronóstico horario de Pereira (coordenadas aproximadas fijas y zona horaria `America/Bogota`). No solicita permiso de ubicación.
 
-La aplicación utiliza Room Database para almacenar la información localmente.
+La tarjeta de clima presenta condición, temperatura, probabilidad de precipitación y velocidad del viento para la hora de la cita. Una cita a las 9:30 usa los datos de la hora 9 y se presenta como pronóstico de las 9:30. El servicio ofrece hasta 16 días; fuera de ese rango la app indica que el pronóstico no está disponible. Las reservas guardan una copia del pronóstico consultado al reservar; en **Mis solicitudes** se consulta la estimación más reciente y se actualiza al refrescar o periódicamente mientras la pantalla está abierta.
 
-Se implementan dos entidades:
+Si falla la red o el servicio, la app informa el problema y permite reintentar; cuando corresponde, puede conservar como respaldo los valores guardados con la reserva.
 
-- **FavoriteEntity:** almacena los vehículos guardados como favoritos.
-- **FinanceSimulationEntity:** guarda el historial de simulaciones de financiación separado por usuario.
+### Cámara y verificación de identidad
 
-Al actualizar desde la versión anterior a la 4, la migración elimina la tabla local `test_drives`, pues las reservas ahora se gestionan exclusivamente mediante la API. Al calcular una cuota, la simulación se guarda automáticamente en Room y se consulta desde el historial del perfil. La tasa mensual fija del concesionario es 1,5 %.
+En el formulario de prueba de manejo se puede fotografiar un documento, previa autorización del usuario. La app abre la aplicación de cámara del dispositivo mediante el contrato `TakePicture` y un `FileProvider`; no necesita solicitar el permiso `CAMERA` directamente porque la captura la realiza la app externa.
 
-La arquitectura de datos incluye:
+La foto se asocia a la reserva cuando el servidor devuelve su identificador, se conserva en almacenamiento privado local y puede consultarse después desde **Mis solicitudes**, incluso tras cerrar y abrir AutoLux. No se sube al servidor. La app maneja cancelación de la captura, archivo vacío y errores al abrir la cámara; si no hay una app de cámara disponible, muestra un mensaje.
 
-- Entidades.
-- DAO.
-- Base de datos.
-- Repository.
-- ViewModel.
-- Flow y StateFlow para observar los cambios en los datos.
+### Opiniones posteriores a la prueba
 
-La información se conserva al cerrar y volver a abrir la aplicación.
+Cuando han pasado 30 minutos desde la hora de una reserva anterior, el usuario puede calificar la experiencia con 1 a 5 estrellas, añadir un comentario opcional de hasta 300 caracteres e indicar si desea que el concesionario lo contacte. La opinión se guarda con PUT en el mismo registro `testDrives`, con `testDriveId`, `rating`, `comment` y `wantsContact`; luego se muestra en la tarjeta de **Mis solicitudes**. La opción de contacto solo registra una preferencia: no envía mensajes ni inicia llamadas.
 
-## Usuarios locales de prueba
+## Arquitectura
 
-El inicio de sesión ofrece dos cuentas de demostración:
+```text
+app/src/main/java/com/example/concesionario/
+├── MainActivity.kt                 # Entrada Android
+├── data/
+│   ├── auth/                       # Sesión y autenticación local de demostración
+│   ├── local/                      # Room, entidades y DAO
+│   ├── remote/api/                 # Interfaces Retrofit y configuración de APIs
+│   ├── remote/model/               # Modelos para respuestas y solicitudes remotas
+│   ├── remote/repository/          # Reglas de acceso a servicios remotos
+│   └── repository/                 # Repositorios locales
+├── model/                          # Modelos de dominio, usuarios y catálogo
+├── ui/
+│   ├── components/                 # Tarjetas, componentes y secuencias de vehículos
+│   ├── navigation/                 # Rutas y navegación Compose
+│   ├── screens/                    # Pantallas agrupadas por sección
+│   └── theme/                      # Colores, tipografía y tema
+├── util/                           # Horarios, validadores y almacenamiento de fotos
+└── viewmodel/                      # Estado y lógica de presentación
+```
 
-- **Usuario:** `Usuario1` · **Contraseña:** `Usuario1`
-- **Usuario:** `Usuario2` · **Contraseña:** `Usuario2`
+Room contiene las tablas de favoritos y simulaciones de financiación. La migración elimina la antigua tabla local de reservas porque estas se administran en la API.
 
-Los favoritos, las simulaciones financieras y las reservas remotas se filtran por el usuario activo. Al cerrar sesión y entrar con la otra cuenta, cada usuario ve sus propios registros. La migración de Room elimina la tabla antigua de pruebas de manejo.
+## Adaptación a tamaños de pantalla
 
-## API REST de pruebas de manejo
+Las pantallas con formularios y contenido largo permiten desplazamiento vertical y limitan su ancho máximo en ventanas amplias. Inicio, catálogo y favoritos se centran para evitar estirar el contenido en tabletas. El catálogo y favoritos usan una columna en orientación vertical; en tabletas pasan a dos columnas al girar a horizontal y contar con al menos 900 dp de ancho disponible. En Inicio, la altura de la imagen principal cambia con el ancho y las tarjetas de categorías se apilan en pantallas compactas. Las imágenes del vehículo usan ajuste completo para reducir recortes.
 
-AutoLux usa Retrofit para las operaciones CRUD del recurso `testDrives` de MockAPI:
+## Requisitos para ejecutar
 
-- **GET:** consultar y mostrar las reservas remotas.
-- **POST:** crear una nueva reserva desde el formulario de prueba de manejo.
-- **PUT:** actualizar los datos del cliente de una reserva remota.
-- **DELETE:** eliminar una reserva remota desde "Mis solicitudes".
+- Android Studio con soporte para Kotlin y Jetpack Compose.
+- JDK configurado por Android Studio.
+- Emulador o dispositivo Android con Android 7.0 (API 24) o posterior.
+- Conexión a internet para MockAPI y Open-Meteo.
+- Un dispositivo físico es recomendable para demostrar el giroscopio/acelerómetro y la cámara. En emulador pueden no estar disponibles.
 
-En **Perfil → Mis solicitudes**, la sección **Reservas del servidor** muestra los datos, permite actualizar la consulta y presenta estados de carga, error y lista vacía. Las reservas se separan por `UserId` (`cliente_1` o `cliente_2`). Los horarios ocupados por cualquier usuario también se bloquean al agendar.
+## Cómo probar las funciones principales
 
-## API externa del clima
+1. Inicia sesión con `Usuario1` / `Usuario1`.
+2. Entra al catálogo y gira un vehículo con las flechas o deslizando. Prueba activar el sensor; por defecto está apagado. Verifica que el Bentley empiece en el fotograma 10.
+3. Guarda un vehículo en favoritos. Cierra y reabre la app para comprobar que persiste.
+4. Abre un vehículo, entra al simulador, calcula una cuota y consulta el historial desde Perfil. Cierra y abre la app para verificar la persistencia.
+5. Agenda una prueba. Autoriza la foto, toma el documento, completa el formulario y selecciona una fecha/horario disponible.
+6. Revisa la reserva en **Perfil → Mis solicitudes**. Edita, actualiza y cancela una reserva para demostrar PUT, GET y DELETE. Comprueba que la foto siga asociada tras reabrir la app.
+7. Inicia sesión con `Usuario2` / `Usuario2` y verifica que vea sus propios favoritos e historial y solo sus propias solicitudes.
+8. Para probar una opinión, abre una reserva cuya hora haya pasado al menos 30 minutos, envía estrellas y comentario, y comprueba que se reflejen en la tarjeta y en MockAPI.
+9. Para probar errores, desactiva internet y actualiza solicitudes o clima; vuelve a conectarlo y usa Actualizar/Reintentar.
 
-La pantalla para agendar pruebas consulta la API de pronóstico horario de [Open-Meteo](https://open-meteo.com/en/docs) para Pereira, usando coordenadas fijas aproximadas del centro urbano y zona horaria `America/Bogota`. Al escoger una fecha, muestra temperatura, probabilidad de precipitación, velocidad del viento y condición prevista para la hora elegida. La consulta es informativa y no bloquea el registro. El pronóstico es horario: las citas a `9:00` y `9:30` comparten la estimación de esa hora, aunque se presenta la hora de la cita.
+## Abrir y ejecutar en Android Studio
 
-La API ofrece hasta 16 días de pronóstico. Al crear la reserva, se envía una copia de la estimación disponible en sus campos `weatherCode`, `weatherTemperatureCelsius`, `weatherPrecipitationProbability`, `weatherWindSpeedKmh`, `weatherForecastTime` y `weatherFetchedAt`. En "Mis solicitudes" se consulta el pronóstico más reciente para las reservas dentro del horizonte disponible al abrir la pantalla, pulsar "Actualizar" y cada 30 minutos mientras está abierta. Esa consulta actualiza la tarjeta en la app; la copia guardada al reservar queda como respaldo. Si falla el servicio, AutoLux conserva y muestra ese último dato guardado, o indica que el clima no está disponible. No se solicitan permisos de ubicación. Las coordenadas aproximadas se basan en la localización municipal publicada por la [Alcaldía de Pereira](https://www.pereira.gov.co/publicaciones/15/informacion-del-municipio/).
+1. Clona o descarga el repositorio y abre la carpeta raíz en Android Studio.
+2. Espera a que termine **Sync Project with Gradle Files**.
+3. Conecta un dispositivo o inicia un emulador.
+4. Selecciona la configuración `app` y pulsa **Run**.
 
-## Opiniones posteriores a las pruebas
+## Generar el APK de depuración
 
-En **Perfil → Mis solicitudes**, las reservas anteriores permiten enviar una opinión cuando han pasado 30 minutos desde la cita. El cliente selecciona una calificación de 1 a 5 estrellas, agrega opcionalmente un comentario de hasta 300 caracteres y puede indicar si desea que el concesionario lo contacte. Tras enviarla, la tarjeta muestra la calificación y el comentario en lugar del botón.
+En Android Studio: **Build → Generate App Bundles or APKs → Generate APKs** (en algunas versiones, **Build → Build Bundle(s) / APK(s) → Build APK(s)**).
 
-La opinión se guarda en la misma reserva del recurso `testDrives` mediante `PUT`, usando los campos `testDriveId`, `rating`, `comment` y `wantsContact` ya añadidos al esquema de MockAPI. Así queda vinculada al vehículo y al usuario propietario de la reserva sin crear otro endpoint. Cada reserva admite una opinión.
+También puede generarse desde la terminal del proyecto:
 
-## Simulador de financiación e historial local
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
 
-El simulador estima la cuota con una tasa mensual fija de 1,5 % y el plazo seleccionado. También muestra el monto financiado, los intereses estimados y el total pagado. Al calcular, Room guarda automáticamente los datos del vehículo y del cálculo, asociados al usuario activo. El historial está disponible desde el perfil y se puede eliminar con confirmación. La estimación no incluye seguros ni comisiones.
+El archivo queda en:
 
-## Arquitectura del proyecto
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
 
-El proyecto utiliza el patrón MVVM para separar las responsabilidades:
+Copia el APK al teléfono, ábrelo y permite la instalación desde esa fuente si Android lo solicita. Este es un APK de depuración para pruebas, no una publicación firmada de producción.
 
-- **Model:** contiene los modelos y entidades de datos.
-- **Data:** contiene la base de datos, DAO y repositorios.
-- **ViewModel:** gestiona los datos y estados de la interfaz.
-- **UI:** contiene las pantallas y componentes desarrollados con Jetpack Compose.
 
-## Validaciones implementadas
 
-- Validación de campos obligatorios.
-- Validación del número de teléfono (10 dígitos).
-- Validación del correo electrónico.
-- Restricción de domingos y festivos colombianos.
-- Validación de horarios de atención.
-- Bloqueo de horarios previamente reservados.
-
-## Ejecución del proyecto
-
-1. Clonar o descargar el repositorio.
-2. Abrir el proyecto desde Android Studio.
-3. Esperar la sincronización de Gradle.
-4. Conectar un dispositivo Android o iniciar un emulador.
-5. Ejecutar la aplicación desde Android Studio.
-
-## Generación del APK
-
-El APK de depuración se genera desde Android Studio mediante:
-
-**Build → Generate App Bundles or APKs → Generate APKs**
-
-El archivo generado se encuentra en:
-
-`app/build/outputs/apk/debug/app-debug.apk`
-
-## Persistencia y pruebas
-
-Para comprobar el funcionamiento de Room:
-
-1. Calcular una simulación de financiación.
-2. Cerrar completamente la aplicación.
-3. Abrir nuevamente AutoLux.
-4. Ingresar al historial de financiación desde Perfil.
-5. Verificar que la simulación continúa almacenada.
-
-También se puede comprobar la persistencia de los vehículos favoritos al reiniciar la aplicación.
-
-## Identidad visual
-
-AutoLux cuenta con una interfaz de estilo premium, imágenes de vehículos, componentes reutilizables, navegación entre pantallas e ícono de lanzamiento personalizado.
-
----
-
-**Proyecto académico – Aplicativos Móviles**
-
-Desarrollado con Kotlin, Jetpack Compose y Room Database.
+''
