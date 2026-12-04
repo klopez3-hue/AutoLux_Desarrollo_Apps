@@ -9,16 +9,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface FavoriteDao {
 
-    @Query("SELECT * FROM favorites ORDER BY addedAt DESC")
-    fun getAllFavorites(): Flow<List<FavoriteEntity>>
+    @Query("SELECT * FROM favorites WHERE userId = :userId ORDER BY addedAt DESC")
+    fun getAllFavorites(userId: String): Flow<List<FavoriteEntity>>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM favorites WHERE vehicleId = :vehicleId)")
-    fun isFavorite(vehicleId: Int): Flow<Boolean>
+    @Query("SELECT EXISTS(SELECT 1 FROM favorites WHERE vehicleId = :vehicleId AND userId = :userId)")
+    fun isFavorite(vehicleId: Int, userId: String): Flow<Boolean>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addFavorite(favorite: FavoriteEntity)
 
-    @Query("DELETE FROM favorites WHERE vehicleId = :vehicleId")
-    suspend fun removeFavorite(vehicleId: Int)
+    @Query("DELETE FROM favorites WHERE vehicleId = :vehicleId AND userId = :userId")
+    suspend fun removeFavorite(vehicleId: Int, userId: String)
 
 }

@@ -1,11 +1,13 @@
 package com.example.concesionario.data.local
 
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "favorites")
+@Entity(
+    tableName = "favorites",
+    primaryKeys = ["vehicleId", "userId"]
+)
 data class FavoriteEntity(
-    @PrimaryKey
     val vehicleId: Int,
+    val userId: String,
     val addedAt: Long = System.currentTimeMillis()
 )

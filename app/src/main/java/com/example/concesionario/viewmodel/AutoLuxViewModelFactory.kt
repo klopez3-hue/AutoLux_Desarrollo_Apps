@@ -3,11 +3,16 @@ package com.example.concesionario.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.example.concesionario.data.local.AppDatabase
+import com.example.concesionario.data.remote.api.AutoLuxApi
+import com.example.concesionario.data.remote.api.OpenMeteoApi
 import com.example.concesionario.data.repository.FavoriteRepository
-import com.example.concesionario.data.repository.TestDriveRepository
+import com.example.concesionario.data.remote.repository.RemoteTestDriveRepository
+import com.example.concesionario.data.remote.repository.PereiraWeatherRepository
+import com.example.concesionario.data.repository.FinanceSimulationRepository
 
 class AutoLuxViewModelFactory(
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    val userId: String
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -18,13 +23,25 @@ class AutoLuxViewModelFactory(
         return when {
             modelClass.isAssignableFrom(FavoriteViewModel::class.java) -> {
                 FavoriteViewModel(
-                    FavoriteRepository(database.favoriteDao())
+                    FavoriteRepository(database.favoriteDao(), userId)
                 ) as T
             }
 
-            modelClass.isAssignableFrom(TestDriveViewModel::class.java) -> {
-                TestDriveViewModel(
-                    TestDriveRepository(database.testDriveDao())
+            modelClass.isAssignableFrom(RemoteTestDriveViewModel::class.java) -> {
+                RemoteTestDriveViewModel(
+                    RemoteTestDriveRepository(AutoLuxApi.testDrives, userId)
+                ) as T
+            }
+
+            modelClass.isAssignableFrom(PereiraWeatherViewModel::class.java) -> {
+                PereiraWeatherViewModel(
+                    PereiraWeatherRepository(OpenMeteoApi.forecast)
+                ) as T
+            }
+
+            modelClass.isAssignableFrom(FinanceSimulationViewModel::class.java) -> {
+                FinanceSimulationViewModel(
+                    FinanceSimulationRepository(database.financeSimulationDao(), userId)
                 ) as T
             }
 
